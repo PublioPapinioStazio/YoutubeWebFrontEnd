@@ -1,0 +1,27 @@
+ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+ytd-rich-section-renderer:has(ytd-reel-shelf-renderer) {
+  display: none !important;
+}
+
+/* --- Override griglia: tessere più piccole nella pagina iscrizioni --- */
+ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer {
+  --ytsc-cols: 7;
+  --ytd-rich-grid-items-per-row: var(--ytsc-cols) !important;
+}
+
+ytd-browse[page-subtype="subscriptions"] #contents.ytd-rich-grid-renderer > ytd-rich-item-renderer[rendered-from-rich-grid] {
+  width: calc(93% / var(--ytsc-cols)) !important;
+  max-width: calc(93% / var(--ytsc-cols)) !important;
+}
+
+/* --- Sidebar: rimozione voce Shorts --- */
+ytd-guide-entry-renderer:has(> a#endpoint[title="Shorts"]) {
+  display: none !important;
+}
+
+/* --- Sidebar: pre-hide delle sezioni da riorganizzare (anti-flash all'avvio) --- */
+ytd-guide-section-renderer:has(> #items > ytd-guide-collapsible-section-entry-renderer #header-entry a#endpoint[href="/feed/subscriptions"]),
+ytd-guide-section-renderer:has(> #items > ytd-guide-collapsible-section-entry-renderer #header-entry a#endpoint[href="/feed/you"]),
+ytd-guide-section-renderer:has(> #items > ytd-guide-entry-renderer > a#endpoint[href="/reporthistory"]) {
+  display: none !important;
+}
