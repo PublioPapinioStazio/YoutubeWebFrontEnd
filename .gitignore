@@ -1,0 +1,12 @@
+# Estensione impacchettata e relativa chiave privata
+*.crx
+*.pem
+*.zip
+
+# IDE / editor
+.idea/
+.vscode/
+
+# File di sistema Windows
+Thumbs.db
+Desktop.ini
