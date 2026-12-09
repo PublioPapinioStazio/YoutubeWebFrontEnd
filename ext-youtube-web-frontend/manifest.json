@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "YT Subscriptions Cleaner",
+  "name": "Declutter for YouTube",
   "version": "1.0.0",
-  "description": "Rimuove sezioni 'Most relevant' e 'Shorts' dalla pagina iscrizioni.",
+  "description": "Nasconde Shorts e 'Più rilevanti', mostra 7 video per riga nelle iscrizioni e riduce la barra laterale all'essenziale.",
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],
