@@ -104,3 +104,17 @@ observer.observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener('yt-navigate-finish', clean);
 window.addEventListener('load', clean);
 clean();
+
+// Chiede al service worker di applicare lo zoom a questa scheda (vedi background.js)
+function requestZoom() {
+  try {
+    chrome.runtime.sendMessage({ type: 'yt-zoom' }).catch(() => {});
+  } catch (e) {
+    // Estensione ricaricata con la scheda aperta: contesto non più valido
+  }
+}
+
+requestZoom();
+document.addEventListener('yt-navigate-finish', requestZoom);
+// Ritorno con Indietro da un altro sito: la pagina esce dalla cache e lo script non riparte
+window.addEventListener('pageshow', e => { if (e.persisted) requestZoom(); });

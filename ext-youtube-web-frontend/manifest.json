@@ -1,8 +1,11 @@
 {
   "manifest_version": 3,
   "name": "Declutter for YouTube",
-  "version": "1.0.0",
-  "description": "Nasconde Shorts e 'Più rilevanti', mostra 7 video per riga nelle iscrizioni e riduce la barra laterale all'essenziale.",
+  "version": "1.1.0",
+  "description": "Toglie il superfluo da YouTube.",
+  "background": {
+    "service_worker": "background.js"
+  },
   "content_scripts": [
     {
       "matches": ["https://www.youtube.com/*"],
