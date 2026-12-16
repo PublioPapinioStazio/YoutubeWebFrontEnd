@@ -118,3 +118,47 @@ requestZoom();
 document.addEventListener('yt-navigate-finish', requestZoom);
 // Ritorno con Indietro da un altro sito: la pagina esce dalla cache e lo script non riparte
 window.addEventListener('pageshow', e => { if (e.persisted) requestZoom(); });
+
+// Video aperti da "Guarda più tardi" (list=WL): tolgo list e index dall'indirizzo, così YouTube non carica la
+// playlist e a fine video non passa da solo al successivo. Gli altri parametri (v, t, ...) restano.
+function watchLaterFreeUrl(href) {
+  const url = new URL(href, location.href);
+  if (url.origin !== location.origin || url.pathname !== '/watch') return null;
+  if (url.searchParams.get('list') !== 'WL') return null;
+  url.searchParams.delete('list');
+  url.searchParams.delete('index');
+  return url.href;
+}
+
+// Pagina caricata direttamente con list=WL (nuova scheda, link esterno, ricarica): la sostituisco subito, prima
+// che il video parta. replace() non lascia in cronologia l'indirizzo con la playlist, così Indietro non ci torna.
+const watchLaterFreeStartUrl = watchLaterFreeUrl(location.href);
+if (watchLaterFreeStartUrl) location.replace(watchLaterFreeStartUrl);
+
+// Clic su un video con list=WL: lo intercetto prima di YouTube (fase di cattura, listener registrato a
+// document_start) e apro direttamente l'indirizzo pulito. La navigazione interna con la playlist non parte
+// nemmeno, la pagina si carica una volta sola e Indietro torna alla pagina di partenza.
+window.addEventListener('click', e => {
+  if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+  for (const el of e.composedPath()) {
+    if (!(el instanceof Element)) return;
+    if (el instanceof HTMLAnchorElement) {
+      if (!el.hasAttribute('href')) return;
+      const cleanUrl = watchLaterFreeUrl(el.href);
+      if (!cleanUrl) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      location.assign(cleanUrl);
+      return;
+    }
+    // Pulsanti dentro la miniatura (es. "Aggiungi alla coda"): li lascio gestire a YouTube
+    if (el.matches('button, [role="button"], ytd-thumbnail-overlay-toggle-button-renderer')) return;
+  }
+}, true);
+
+// Rete di sicurezza: se una navigazione interna arriva comunque su un video con list=WL (non partita da un clic,
+// es. scorciatoie da tastiera), ricarico con l'indirizzo pulito
+document.addEventListener('yt-navigate-finish', () => {
+  const cleanUrl = watchLaterFreeUrl(location.href);
+  if (cleanUrl) location.replace(cleanUrl);
+});
