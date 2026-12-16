@@ -25,3 +25,44 @@ ytd-guide-section-renderer:has(> #items > ytd-guide-collapsible-section-entry-re
 ytd-guide-section-renderer:has(> #items > ytd-guide-entry-renderer > a#endpoint[href="/reporthistory"]) {
   display: none !important;
 }
+
+/* --- "Guarda più tardi": cestino al posto del numero progressivo (pulsante aggiunto da content.js) --- */
+#index-container.ytdfy-wl-remove-host > #index,
+#index-container.ytdfy-wl-remove-host > #reorder {
+  display: none !important;
+}
+
+/* Colori ereditati dalla riga: le variabili colore di YouTube hanno nomi offuscati e non sono affidabili */
+.ytdfy-wl-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.ytdfy-wl-remove:hover,
+.ytdfy-wl-remove:focus-visible {
+  background: rgba(128, 128, 128, 0.2);
+  opacity: 1;
+}
+
+.ytdfy-wl-remove svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  pointer-events: none;
+}
+
+/* Durante la rimozione il menu ⋮ si apre e si chiude da solo: lo rendo invisibile */
+html.ytdfy-wl-removing ytd-popup-container tp-yt-iron-dropdown {
+  opacity: 0 !important;
+}
