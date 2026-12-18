@@ -29,19 +29,28 @@ function cleanSubscriptionsPage() {
   });
 }
 
+// Rimuove una section o un gruppo della sidebar, ma mai quello che contiene Home: con il menu a sezione unica
+// (notato a dicembre 2026) togliere la section vorrebbe dire togliere l'intero menu
+function removeUnlessContainsHome(el) {
+  if (el && !el.querySelector('a#endpoint[href="/"]')) el.remove();
+}
+
 function cleanSidebar() {
   document.querySelectorAll('ytd-guide-section-renderer').forEach(s => {
     const titleEl = s.querySelector('h3 > yt-formatted-string#guide-section-title');
     if (!titleEl) return;
     const txt = titleEl.textContent.trim().toLowerCase();
-    if (SIDEBAR_SECTION_TITLES_TO_REMOVE.includes(txt)) s.remove();
+    if (SIDEBAR_SECTION_TITLES_TO_REMOVE.includes(txt)) removeUnlessContainsHome(s);
   });
 }
 
 function fixSubsEntryAppearance(subsEntry) {
-  // Toglie gli attributi che gli danno lo stile da "header collassabile"
+  // Toglie gli attributi che gli danno lo stile da "header collassabile" (is-header/is-primary nel vecchio
+  // menu, has-trailing-button/no-hover-background in quello a sezione unica)
   subsEntry.removeAttribute('is-header');
   subsEntry.removeAttribute('is-primary');
+  subsEntry.removeAttribute('has-trailing-button');
+  subsEntry.removeAttribute('no-hover-background');
   subsEntry.removeAttribute('active');
 
   // Nasconde la freccia chevron a destra
@@ -72,29 +81,33 @@ function reorganizeSidebar() {
   );
   if (!subsEntry || !watchLaterEntry || !historyEntry) return;
 
-  // Idempotenza: già spostati
-  if (subsEntry.parentElement === homeContainer) return;
+  // Idempotenza: se Iscrizioni è già accanto a Home lo spostamento è fatto
+  if (subsEntry.parentElement !== homeContainer) {
+    // Salvo le section originali PRIMA di spostare gli entry
+    const originalSections = [subsEntry, watchLaterEntry].map(e => e.closest('ytd-guide-section-renderer'));
 
-  // Salvo le section originali PRIMA di spostare gli entry
-  const subsOriginalSection = subsEntry.closest('ytd-guide-section-renderer');
-  const youOriginalSection = watchLaterEntry.closest('ytd-guide-section-renderer');
+    fixSubsEntryAppearance(subsEntry);
 
-  fixSubsEntryAppearance(subsEntry);
+    // Sposto i nodi (preserva tutti i listener Polymer di YouTube)
+    homeEntry.after(subsEntry, watchLaterEntry, historyEntry);
 
-  // Sposto i nodi (preserva tutti i listener Polymer di YouTube)
-  homeEntry.after(subsEntry, watchLaterEntry, historyEntry);
+    // Vecchio menu a più sezioni: rimuovo le section residue ora svuotate. Con il menu a sezione unica sono la
+    // section di Home e restano
+    originalSections.forEach(removeUnlessContainsHome);
+  }
 
-  // Rimuovo le section residue ora svuotate
-  if (subsOriginalSection) subsOriginalSection.remove();
-  if (youOriginalSection && youOriginalSection !== subsOriginalSection) youOriginalSection.remove();
+  // Gruppi richiudibili rimasti (menu a sezione unica: Tu, Iscrizioni, Altro): le voci utili sono già state
+  // spostate. Lo faccio a ogni giro perché YouTube può ridisegnarli
+  document.querySelectorAll('ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer')
+    .forEach(removeUnlessContainsHome);
 
-  // Rimuovo Report history (e la sua section)
+  // Rimuovo Report history (e la sua section, se non è quella di Home)
   const reportHistoryEntry = document.querySelector(
     'ytd-guide-entry-renderer:has(> a#endpoint[href="/reporthistory"])'
   );
   if (reportHistoryEntry) {
     const reportSection = reportHistoryEntry.closest('ytd-guide-section-renderer');
-    if (reportSection) reportSection.remove();
+    if (reportSection && !reportSection.contains(homeEntry)) reportSection.remove();
     else reportHistoryEntry.remove();
   }
 }

@@ -19,10 +19,15 @@ ytd-guide-entry-renderer:has(> a#endpoint[title="Shorts"]) {
   display: none !important;
 }
 
-/* --- Sidebar: pre-hide delle sezioni da riorganizzare (anti-flash all'avvio) --- */
-ytd-guide-section-renderer:has(> #items > ytd-guide-collapsible-section-entry-renderer #header-entry a#endpoint[href="/feed/subscriptions"]),
-ytd-guide-section-renderer:has(> #items > ytd-guide-collapsible-section-entry-renderer #header-entry a#endpoint[href="/feed/you"]),
-ytd-guide-section-renderer:has(> #items > ytd-guide-entry-renderer > a#endpoint[href="/reporthistory"]) {
+/* --- Sidebar: pre-hide di ciò che content.js riorganizza (anti-flash all'avvio) ---
+   - gruppi richiudibili (Tu, Iscrizioni, Altro): content.js ne estrae Iscrizioni, Guarda più tardi e
+     Cronologia, poi li elimina;
+   - section del vecchio menu a più sezioni, ma mai quella che contiene Home: con il menu a sezione unica
+     (notato a dicembre 2026) sarebbe l'intero menu. */
+ytd-guide-renderer ytd-guide-collapsible-section-entry-renderer,
+ytd-guide-section-renderer:not(:has(a#endpoint[href="/"])):has(> #items > ytd-guide-collapsible-section-entry-renderer #header-entry a#endpoint[href="/feed/subscriptions"]),
+ytd-guide-section-renderer:not(:has(a#endpoint[href="/"])):has(> #items > ytd-guide-collapsible-section-entry-renderer #header-entry a#endpoint[href="/feed/you"]),
+ytd-guide-section-renderer:not(:has(a#endpoint[href="/"])):has(> #items > ytd-guide-entry-renderer > a#endpoint[href="/reporthistory"]) {
   display: none !important;
 }
 

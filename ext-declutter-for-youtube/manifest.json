@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Declutter for YouTube",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Toglie il superfluo da YouTube.",
   "background": {
     "service_worker": "background.js"
