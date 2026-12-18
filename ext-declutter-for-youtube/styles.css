@@ -31,6 +31,48 @@ ytd-guide-section-renderer:not(:has(a#endpoint[href="/"])):has(> #items > ytd-gu
   display: none !important;
 }
 
+/* --- Mini-barra a icone (finestra stretta): delle voci di YouTube restano solo Home e Iscrizioni; Guarda più
+   tardi e Cronologia le aggiunge content.js --- */
+ytd-mini-guide-renderer #items > ytd-mini-guide-entry-renderer:not(:has(> a#endpoint[href="/"])):not(:has(> a#endpoint[href="/feed/subscriptions"])) {
+  display: none !important;
+}
+
+/* Stesse misure delle voci della mini-barra. Il colore dell'icona arriva dalla classe guide-icon di YouTube
+   (content.js): le variabili colore di YouTube hanno nomi offuscati e non sono affidabili */
+.ytdfy-mini-entry {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 48px;
+  height: 40px;
+  margin: 0 0 2px;
+  border-radius: 9999px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ytdfy-mini-entry:hover,
+.ytdfy-mini-entry:focus-visible {
+  background: rgba(128, 128, 128, 0.15);
+}
+
+/* Annulla il margine che la regola di YouTube per .guide-icon aggiunge fuori dalla modalità a icone */
+.ytdfy-mini-entry > .ytdfy-mini-icon.guide-icon {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+}
+
+.ytdfy-mini-entry svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  pointer-events: none;
+}
+
 /* --- "Guarda più tardi": cestino al posto del numero progressivo (pulsante aggiunto da content.js) --- */
 #index-container.ytdfy-wl-remove-host > #index,
 #index-container.ytdfy-wl-remove-host > #reorder {

@@ -7,7 +7,8 @@ const SIDEBAR_SECTION_TITLES_TO_REMOVE = [
   'more from youtube', 'altri prodotti youtube', 'altri prodotti di youtube'
 ];
 
-const PLAYLISTS_ICON_SVG = `<span class="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost"><div style="width: 100%; height: 100%; display: block; fill: currentcolor;"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style="pointer-events: none; display: inherit; width: 100%; height: 100%;"><path d="M16 15.395a.5.5 0 01.762-.426L22.5 18.5l-5.738 3.531a.5.5 0 01-.762-.425v-6.212ZM14 19H4a1 1 0 110-2h10v2Zm6-8a1 1 0 110 2H4a1 1 0 110-2h16Zm0-6a1 1 0 110 2H4a1 1 0 010-2h16Z"></path></svg></div></span>`;
+// data-ytdfy-icon: marcatore per riconoscere l'icona già sostituita
+const PLAYLISTS_ICON_SVG = `<span class="yt-icon-shape style-scope yt-icon ytSpecIconShapeHost" data-ytdfy-icon="playlists"><div style="width: 100%; height: 100%; display: block; fill: currentcolor;"><svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 24 24" width="24" focusable="false" aria-hidden="true" style="pointer-events: none; display: inherit; width: 100%; height: 100%;"><path d="M16 15.395a.5.5 0 01.762-.426L22.5 18.5l-5.738 3.531a.5.5 0 01-.762-.425v-6.212ZM14 19H4a1 1 0 110-2h10v2Zm6-8a1 1 0 110 2H4a1 1 0 110-2h16Zm0-6a1 1 0 110 2H4a1 1 0 010-2h16Z"></path></svg></div></span>`;
 
 // Pagina "Guarda più tardi": testo della voce del menu ⋮ da eseguire e icona del cestino (la stessa di YouTube)
 const WL_REMOVE_TEXTS = ['remove from watch later', 'rimuovi da guarda più tardi'];
@@ -15,6 +16,14 @@ const TRASH_ICON_PATH = 'M19 3h-4V2a1 1 0 00-1-1h-4a1 1 0 00-1 1v1H5a2 2 0 00-2 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const WL_MENU_TIMEOUT_MS = 2000;
 let wlRemoveBusy = false;
+
+// Mini-barra a icone (finestra stretta): voci aggiunte dopo Iscrizioni, con le icone di YouTube
+const WATCH_LATER_ICON_PATH = 'M12 1C5.925 1 1 5.925 1 12s4.925 11 11 11 11-4.925 11-11S18.075 1 12 1Zm0 2a9 9 0 110 18.001A9 9 0 0112 3Zm0 3a1 1 0 00-1 1v5.565l.485.292 3.33 2a1 1 0 001.03-1.714L13 11.435V7a1 1 0 00-1-1Z';
+const HISTORY_ICON_PATH = 'M8.76 1.487a11 11 0 11-7.54 12.706 1 1 0 011.96-.4 9 9 0 0014.254 5.38A9 9 0 0016.79 4.38 9 9 0 004.518 7H7a1 1 0 010 2H1V3a1 1 0 012 0v2.678a11 11 0 015.76-4.192ZM12 6a1 1 0 00-1 1v5.58l.504.288 3.5 2a1 1 0 10.992-1.736L13 11.42V7a1 1 0 00-1-1Z';
+const MINI_GUIDE_EXTRA_ENTRIES = [
+  { href: '/playlist?list=WL', iconPath: WATCH_LATER_ICON_PATH, label: { it: 'Guarda più tardi', en: 'Watch later' } },
+  { href: '/feed/history', iconPath: HISTORY_ICON_PATH, label: { it: 'Cronologia', en: 'History' } },
+];
 
 function cleanSubscriptionsPage() {
   if (!location.pathname.startsWith(SUBS_PATH)) return;
@@ -112,6 +121,70 @@ function reorganizeSidebar() {
   }
 }
 
+// SVG 24x24 con un solo path (il colore lo dà il CSS con fill: currentColor)
+function createSvgIcon(pathD) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '24');
+  svg.setAttribute('height', '24');
+  svg.setAttribute('focusable', 'false');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', pathD);
+  svg.append(path);
+  return svg;
+}
+
+// --- Mini-barra a icone (finestra stretta): come il menu completo, solo Home, Iscrizioni, Guarda più tardi e
+// Cronologia. Le altre voci di YouTube le nasconde styles.css, le due mancanti le aggiungo qui ---
+
+function createMiniGuideEntry(entry) {
+  const label = document.documentElement.lang.startsWith('it') ? entry.label.it : entry.label.en;
+  const link = document.createElement('a');
+  link.className = 'ytdfy-mini-entry';
+  link.href = entry.href;
+  link.title = label;
+  link.setAttribute('aria-label', label);
+  // Le classi delle icone di YouTube danno il colore delle altre voci, anche con il tema scuro (le variabili
+  // colore hanno nomi offuscati e non si possono usare direttamente)
+  const icon = document.createElement('span');
+  icon.className = 'ytdfy-mini-icon guide-icon ytd-mini-guide-entry-renderer';
+  icon.append(createSvgIcon(entry.iconPath));
+  link.append(icon);
+  link.addEventListener('click', e => {
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    // Se il menu completo è già stato disegnato uso la sua voce: navigazione interna di YouTube, senza
+    // ricaricare la pagina. Altrimenti resta il link normale (caricamento completo)
+    const fullGuideLink = document.querySelector(
+      `ytd-guide-renderer ytd-guide-entry-renderer > a#endpoint[href="${entry.href}"]`
+    );
+    if (!fullGuideLink) return;
+    e.preventDefault();
+    fullGuideLink.click();
+  });
+  return link;
+}
+
+function updateMiniGuide() {
+  const subsMini = document.querySelector(
+    'ytd-mini-guide-renderer ytd-mini-guide-entry-renderer:has(> a#endpoint[href="/feed/subscriptions"])'
+  );
+  if (!subsMini) return;
+
+  // Stessa icona "playlist" del menu completo, rimessa se YouTube la ridisegna (es. cambio di voce attiva)
+  const iconHost = subsMini.querySelector('yt-icon.guide-icon');
+  if (iconHost && !iconHost.querySelector('[data-ytdfy-icon]')) iconHost.innerHTML = PLAYLISTS_ICON_SVG;
+
+  // Guarda più tardi e Cronologia subito dopo Iscrizioni; se YouTube ridisegna le voci le rimetto al loro posto
+  const added = document.querySelectorAll('.ytdfy-mini-entry');
+  const next = subsMini.nextElementSibling;
+  const inPlace = added.length === MINI_GUIDE_EXTRA_ENTRIES.length &&
+    next === added[0] && next.nextElementSibling === added[1];
+  if (inPlace) return;
+  added.forEach(el => el.remove());
+  subsMini.after(...MINI_GUIDE_EXTRA_ENTRIES.map(createMiniGuideEntry));
+}
+
 // --- Pagina "Guarda più tardi": cestino al posto del numero progressivo di ogni video ---
 // Il pulsante non chiama le API di YouTube: simula i due clic dell'utente, cioè apre il menu ⋮ della riga
 // (reso invisibile via CSS) e clicca "Rimuovi da Guarda più tardi".
@@ -125,17 +198,7 @@ function createWatchLaterRemoveButton() {
   btn.type = 'button';
   btn.className = 'ytdfy-wl-remove';
   btn.setAttribute('aria-label', 'Rimuovi da Guarda più tardi');
-
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('width', '24');
-  svg.setAttribute('height', '24');
-  svg.setAttribute('focusable', 'false');
-  svg.setAttribute('aria-hidden', 'true');
-  const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', TRASH_ICON_PATH);
-  svg.append(path);
-  btn.append(svg);
+  btn.append(createSvgIcon(TRASH_ICON_PATH));
 
   // Il contenitore del numero è anche la maniglia per trascinare la riga: il pulsante non deve avviare il
   // trascinamento
@@ -238,6 +301,7 @@ function clean() {
   cleanSubscriptionsPage();
   cleanSidebar();
   reorganizeSidebar();
+  updateMiniGuide();
   updateWatchLaterRemoveButtons();
 }
 
