@@ -3,15 +3,30 @@ ytd-rich-section-renderer:has(ytd-reel-shelf-renderer) {
   display: none !important;
 }
 
-/* --- Override griglia: tessere più piccole nella pagina iscrizioni --- */
+/* --- Override griglia: tessere più piccole nella pagina iscrizioni (7 per riga) e in Home (5 per riga) --- */
 ytd-browse[page-subtype="subscriptions"] ytd-rich-grid-renderer {
   --ytsc-cols: 7;
   --ytd-rich-grid-items-per-row: var(--ytsc-cols) !important;
 }
 
-ytd-browse[page-subtype="subscriptions"] #contents.ytd-rich-grid-renderer > ytd-rich-item-renderer[rendered-from-rich-grid] {
+ytd-browse[page-subtype="home"] ytd-rich-grid-renderer {
+  --ytsc-cols: 5;
+  --ytd-rich-grid-items-per-row: var(--ytsc-cols) !important;
+}
+
+/* In Home le tessere non hanno l'attributo rendered-from-rich-grid */
+ytd-browse[page-subtype="subscriptions"] #contents.ytd-rich-grid-renderer > ytd-rich-item-renderer[rendered-from-rich-grid],
+ytd-browse[page-subtype="home"] #contents.ytd-rich-grid-renderer > ytd-rich-item-renderer {
   width: calc(93% / var(--ytsc-cols)) !important;
   max-width: calc(93% / var(--ytsc-cols)) !important;
+}
+
+/* --- Barra in alto: via il pulsante "+ Create" / "+ Crea". Riconosciuto dall'icona "+" (non dipende dalla
+   lingua) o dall'etichetta: "Accedi" (da non loggati) è un pulsante dello stesso tipo e deve restare --- */
+ytd-masthead #buttons > ytd-button-renderer:has(path[d^="M12 3a1 1 0 00-1 1v7H4"]),
+ytd-masthead #buttons > ytd-button-renderer:has(button[aria-label="Create"]),
+ytd-masthead #buttons > ytd-button-renderer:has(button[aria-label="Crea"]) {
+  display: none !important;
 }
 
 /* --- Sidebar: rimozione voce Shorts --- */
@@ -37,8 +52,17 @@ ytd-mini-guide-renderer #items > ytd-mini-guide-entry-renderer:not(:has(> a#endp
   display: none !important;
 }
 
-/* Stesse misure delle voci della mini-barra. Il colore dell'icona arriva dalla classe guide-icon di YouTube
-   (content.js): le variabili colore di YouTube hanno nomi offuscati e non sono affidabili */
+/* Icone aggiunte (mini-barra e cestino): il colore, anche con il tema scuro, arriva dalla regola di YouTube per
+   la classe guide-icon (content.js, createThemedIcon). Qui annullo il margine che la stessa regola aggiunge */
+.ytdfy-icon.guide-icon.ytd-mini-guide-entry-renderer {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+}
+
+/* Stesse misure delle voci della mini-barra */
 .ytdfy-mini-entry {
   display: flex;
   align-items: center;
@@ -57,15 +81,6 @@ ytd-mini-guide-renderer #items > ytd-mini-guide-entry-renderer:not(:has(> a#endp
   background: rgba(128, 128, 128, 0.15);
 }
 
-/* Annulla il margine che la regola di YouTube per .guide-icon aggiunge fuori dalla modalità a icone */
-.ytdfy-mini-entry > .ytdfy-mini-icon.guide-icon {
-  display: flex;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  padding: 0;
-}
-
 .ytdfy-mini-entry svg {
   width: 24px;
   height: 24px;
@@ -79,7 +94,7 @@ ytd-mini-guide-renderer #items > ytd-mini-guide-entry-renderer:not(:has(> a#endp
   display: none !important;
 }
 
-/* Colori ereditati dalla riga: le variabili colore di YouTube hanno nomi offuscati e non sono affidabili */
+/* Il colore dell'icona arriva da createThemedIcon (vedi sopra), anche con il tema scuro */
 .ytdfy-wl-remove {
   display: inline-flex;
   align-items: center;

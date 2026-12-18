@@ -135,6 +135,15 @@ function createSvgIcon(pathD) {
   return svg;
 }
 
+// Icona nel colore delle icone di YouTube, anche con il tema scuro: lo dà la regola di YouTube per la classe
+// guide-icon della mini-barra (le variabili colore hanno nomi offuscati e non si possono usare direttamente)
+function createThemedIcon(pathD) {
+  const icon = document.createElement('span');
+  icon.className = 'ytdfy-icon guide-icon ytd-mini-guide-entry-renderer';
+  icon.append(createSvgIcon(pathD));
+  return icon;
+}
+
 // --- Mini-barra a icone (finestra stretta): come il menu completo, solo Home, Iscrizioni, Guarda più tardi e
 // Cronologia. Le altre voci di YouTube le nasconde styles.css, le due mancanti le aggiungo qui ---
 
@@ -145,12 +154,7 @@ function createMiniGuideEntry(entry) {
   link.href = entry.href;
   link.title = label;
   link.setAttribute('aria-label', label);
-  // Le classi delle icone di YouTube danno il colore delle altre voci, anche con il tema scuro (le variabili
-  // colore hanno nomi offuscati e non si possono usare direttamente)
-  const icon = document.createElement('span');
-  icon.className = 'ytdfy-mini-icon guide-icon ytd-mini-guide-entry-renderer';
-  icon.append(createSvgIcon(entry.iconPath));
-  link.append(icon);
+  link.append(createThemedIcon(entry.iconPath));
   link.addEventListener('click', e => {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     // Se il menu completo è già stato disegnato uso la sua voce: navigazione interna di YouTube, senza
@@ -198,7 +202,7 @@ function createWatchLaterRemoveButton() {
   btn.type = 'button';
   btn.className = 'ytdfy-wl-remove';
   btn.setAttribute('aria-label', 'Rimuovi da Guarda più tardi');
-  btn.append(createSvgIcon(TRASH_ICON_PATH));
+  btn.append(createThemedIcon(TRASH_ICON_PATH));
 
   // Il contenitore del numero è anche la maniglia per trascinare la riga: il pulsante non deve avviare il
   // trascinamento
