@@ -29,6 +29,12 @@ ytd-masthead #buttons > ytd-button-renderer:has(button[aria-label="Crea"]) {
   display: none !important;
 }
 
+/* --- Icona di Iscrizioni sostituita da content.js (applyPlaylistsIcon): se YouTube rimette la sua accanto alla
+   nostra, la nascondo --- */
+yt-icon:has(> [data-ytdfy-icon]) > :not([data-ytdfy-icon]) {
+  display: none !important;
+}
+
 /* --- Sidebar: rimozione voce Shorts --- */
 ytd-guide-entry-renderer:has(> a#endpoint[title="Shorts"]) {
   display: none !important;
@@ -122,6 +128,12 @@ ytd-mini-guide-renderer #items > ytd-mini-guide-entry-renderer:not(:has(> a#endp
   height: 24px;
   fill: currentColor;
   pointer-events: none;
+}
+
+/* --- Chat delle dirette: invisibile mentre content.js la chiude (closeLiveChat). Uso visibility e non
+   display: none, perché un iframe non disegnato può restare fermo e la "X" non comparire mai --- */
+html.ytdfy-chat-closing ytd-live-chat-frame#chat {
+  visibility: hidden !important;
 }
 
 /* Durante la rimozione il menu ⋮ si apre e si chiude da solo: lo rendo invisibile */

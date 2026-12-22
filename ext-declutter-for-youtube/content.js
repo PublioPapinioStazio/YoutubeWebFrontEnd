@@ -17,6 +17,10 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const WL_MENU_TIMEOUT_MS = 2000;
 let wlRemoveBusy = false;
 
+// Chat delle dirette: tempo massimo di attesa della "X" e video per cui la chiusura automatica è già avvenuta
+const LIVE_CHAT_CLOSE_TIMEOUT_MS = 15000;
+let liveChatHandledVideoId = null;
+
 // Mini-barra a icone (finestra stretta): voci aggiunte dopo Iscrizioni, con le icone di YouTube
 const WATCH_LATER_ICON_PATH = 'M12 1C5.925 1 1 5.925 1 12s4.925 11 11 11 11-4.925 11-11S18.075 1 12 1Zm0 2a9 9 0 110 18.001A9 9 0 0112 3Zm0 3a1 1 0 00-1 1v5.565l.485.292 3.33 2a1 1 0 001.03-1.714L13 11.435V7a1 1 0 00-1-1Z';
 const HISTORY_ICON_PATH = 'M8.76 1.487a11 11 0 11-7.54 12.706 1 1 0 011.96-.4 9 9 0 0014.254 5.38A9 9 0 0016.79 4.38 9 9 0 004.518 7H7a1 1 0 010 2H1V3a1 1 0 012 0v2.678a11 11 0 015.76-4.192ZM12 6a1 1 0 00-1 1v5.58l.504.288 3.5 2a1 1 0 10.992-1.736L13 11.42V7a1 1 0 00-1-1Z';
@@ -53,6 +57,14 @@ function cleanSidebar() {
   });
 }
 
+// Icona "playlist" al posto di quella di Iscrizioni (menu completo e mini-barra). YouTube può rimettere la sua
+// accanto alla nostra (es. caricamento ritardato delle icone): non la tolgo, la nasconde styles.css; qui
+// garantisco solo che la nostra ci sia. Idempotente
+function applyPlaylistsIcon(iconHost) {
+  if (!iconHost || iconHost.querySelector(':scope > [data-ytdfy-icon]')) return;
+  iconHost.insertAdjacentHTML('afterbegin', PLAYLISTS_ICON_SVG);
+}
+
 function fixSubsEntryAppearance(subsEntry) {
   // Toglie gli attributi che gli danno lo stile da "header collassabile" (is-header/is-primary nel vecchio
   // menu, has-trailing-button/no-hover-background in quello a sezione unica)
@@ -66,9 +78,7 @@ function fixSubsEntryAppearance(subsEntry) {
   const arrow = subsEntry.querySelector('yt-icon.arrow-icon');
   if (arrow) arrow.setAttribute('hidden', '');
 
-  // Sostituisce l'intero contenuto dell'icona (più robusto del solo <path>)
-  const iconHost = subsEntry.querySelector('yt-icon.guide-icon');
-  if (iconHost) iconHost.innerHTML = PLAYLISTS_ICON_SVG;
+  applyPlaylistsIcon(subsEntry.querySelector('yt-icon.guide-icon'));
 }
 
 function reorganizeSidebar() {
@@ -104,6 +114,9 @@ function reorganizeSidebar() {
     // section di Home e restano
     originalSections.forEach(removeUnlessContainsHome);
   }
+
+  // A ogni giro: se YouTube ridisegna l'icona di Iscrizioni, rimetto la nostra
+  applyPlaylistsIcon(subsEntry.querySelector('yt-icon.guide-icon'));
 
   // Gruppi richiudibili rimasti (menu a sezione unica: Tu, Iscrizioni, Altro): le voci utili sono già state
   // spostate. Lo faccio a ogni giro perché YouTube può ridisegnarli
@@ -176,8 +189,7 @@ function updateMiniGuide() {
   if (!subsMini) return;
 
   // Stessa icona "playlist" del menu completo, rimessa se YouTube la ridisegna (es. cambio di voce attiva)
-  const iconHost = subsMini.querySelector('yt-icon.guide-icon');
-  if (iconHost && !iconHost.querySelector('[data-ytdfy-icon]')) iconHost.innerHTML = PLAYLISTS_ICON_SVG;
+  applyPlaylistsIcon(subsMini.querySelector('yt-icon.guide-icon'));
 
   // Guarda più tardi e Cronologia subito dopo Iscrizioni; se YouTube ridisegna le voci le rimetto al loro posto
   const added = document.querySelectorAll('.ytdfy-mini-entry');
@@ -301,12 +313,43 @@ async function removeFromWatchLater(row) {
   }
 }
 
+// --- Chat delle dirette: chiusa da sola all'apertura del video, premendo la sua "X" (dentro l'iframe della chat,
+// stesso sito). Una volta per video: se l'utente la riapre (scheda "Live chat" sotto il video), resta aperta ---
+
+function autoCloseLiveChat() {
+  const watch = document.querySelector('ytd-watch-flexy[live-chat-present-and-expanded]');
+  if (!watch) return;
+  const videoId = watch.getAttribute('video-id');
+  if (!videoId || videoId === liveChatHandledVideoId) return;
+  liveChatHandledVideoId = videoId;
+  closeLiveChat(watch);
+}
+
+async function closeLiveChat(watch) {
+  const root = document.documentElement;
+  // Chat invisibile finché non è chiusa, così non la si vede comparire e sparire (styles.css)
+  root.classList.add('ytdfy-chat-closing');
+  try {
+    const closeButton = await waitFor(() => {
+      const chatDoc = document.querySelector('ytd-live-chat-frame#chat iframe#chatframe')?.contentDocument;
+      return chatDoc?.querySelector('#close-button button');
+    }, LIVE_CHAT_CLOSE_TIMEOUT_MS);
+    if (!closeButton) return; // "X" non trovata: la chat resta aperta, com'è senza estensione
+    closeButton.click();
+    // La chiusura arriva alla pagina con un attimo di ritardo: aspetto prima di renderla di nuovo visibile
+    await waitFor(() => !watch.hasAttribute('live-chat-present-and-expanded'), 2000);
+  } finally {
+    root.classList.remove('ytdfy-chat-closing');
+  }
+}
+
 function clean() {
   cleanSubscriptionsPage();
   cleanSidebar();
   reorganizeSidebar();
   updateMiniGuide();
   updateWatchLaterRemoveButtons();
+  autoCloseLiveChat();
 }
 
 const observer = new MutationObserver(() => clean());
